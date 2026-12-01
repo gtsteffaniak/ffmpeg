@@ -634,7 +634,7 @@
       "id": "shine",
       "name": "libshine",
       "enabled": true,
-      "version": "3.1.1",
+      "version": "4.0.0",
       "fetch": {
         "method": "archive",
         "url": "https://github.com/toots/shine/releases/download/{version}/shine-{version}.tar.gz",
