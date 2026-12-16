@@ -371,6 +371,9 @@ jobs:
           make ci-package-release TAG=${{ needs.resolve-version.outputs.tag }}
           make ci-package-release-decode TAG=${{ needs.resolve-version.outputs.tag }}
 
+      - name: Verify Linux release binary architectures
+        run: bash scripts/verify-release-arch.sh release-artifacts "${{ needs.resolve-version.outputs.tag }}"
+
       - name: Download Windows release artifacts
         uses: actions/download-artifact@v4
         with:
