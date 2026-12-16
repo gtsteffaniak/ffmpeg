@@ -80,18 +80,35 @@ for tarball in "$DIR"/ffmpeg-*-linux-*.tar.gz; do
 done
 
 # Both architectures of each variant and version must be present and distinct.
-for variant in ffmpeg ffmpeg-decode; do
-	for amd in "$DIR/$variant"-${VERSION:+"$VERSION"-}*-linux-amd64.tar.gz "$DIR/$variant"-linux-amd64.tar.gz; do
-		[[ -f "$amd" ]] || continue
-		arm="${amd%-linux-amd64.tar.gz}-linux-arm64.tar.gz"
-		if [[ ! -f "$arm" ]]; then
-			echo "FAIL: $(basename "$amd") has no matching $(basename "$arm")" >&2
-			fail=1
-		elif cmp -s "$amd" "$arm"; then
-			echo "FAIL: $(basename "$amd") and $(basename "$arm") are identical files" >&2
-			fail=1
+# Pairs are collected from every checked archive, whichever architecture it is.
+declare -A pairs=()
+for tarball in "${DIR}"/ffmpeg-*-linux-*.tar.gz; do
+	base=$(basename "${tarball}")
+	if [[ "${base}" =~ ^ffmpeg(-decode)?-(.+)-linux-(amd64|arm64)\.tar\.gz$ ]]; then
+		ver="${BASH_REMATCH[2]}"
+		if [[ -z "${VERSION}" || "${ver}" == "${VERSION}" ]]; then
+			pairs["${base%-linux-${BASH_REMATCH[3]}.tar.gz}"]=1
 		fi
-	done
+	fi
+done
+if [[ -n "${VERSION}" ]]; then
+	# A release always publishes the full and decode builds.
+	pairs["ffmpeg-${VERSION}"]=1
+	pairs["ffmpeg-decode-${VERSION}"]=1
+fi
+for stem in "${!pairs[@]}"; do
+	amd="${DIR}/${stem}-linux-amd64.tar.gz"
+	arm="${DIR}/${stem}-linux-arm64.tar.gz"
+	if [[ ! -f "${amd}" ]]; then
+		echo "FAIL: ${stem}-linux-amd64.tar.gz is missing" >&2
+		fail=1
+	elif [[ ! -f "${arm}" ]]; then
+		echo "FAIL: ${stem}-linux-arm64.tar.gz is missing" >&2
+		fail=1
+	elif cmp -s "${amd}" "${arm}"; then
+		echo "FAIL: ${stem}-linux-amd64.tar.gz and ${stem}-linux-arm64.tar.gz are identical files" >&2
+		fail=1
+	fi
 done
 
 if [[ $checked -eq 0 ]]; then
